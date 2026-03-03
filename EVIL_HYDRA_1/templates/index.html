@@ -1,0 +1,132 @@
+<link href="//maxcdn.bootstrapcdn.com/bootstrap/4.1.1/css/bootstrap.min.css" rel="stylesheet">
+<script src="//cdnjs.cloudflare.com/ajax/libs/jquery/3.2.1/jquery.min.js"></script>
+
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Evil Hydra Terminal</title>
+
+  <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.5.0/css/all.css">
+  <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<div class="container-fluid h-100">
+  <div class="row justify-content-center h-100">
+    <div class="col-md-8 col-xl-6 chat">
+      <div class="card">
+        <div class="card-header msg_head">
+          <div class="d-flex bd-highlight">
+            <div class="img_cont">
+              <img src="https://i.pinimg.com/736x/2a/ce/b9/2aceb93edc1dd3423f1cdcfdf83850c7.jpg" class="rounded-circle user_img">
+              <span class="online_icon"></span>
+            </div>
+            <div class="user_info">
+              <span>EVIL HYDRA</span>
+              <p id="hydraStatus">STATUS: ACTIVE | CORE: SEALED</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="messageFormeight" class="card-body msg_card_body"></div>
+
+        <div class="card-footer">
+          <form id="messageArea" class="input-group">
+            <input type="text" id="text" placeholder="Speak to Hydra..." autocomplete="off"
+                   class="form-control type_msg" required>
+            <div class="input-group-append">
+              <button type="submit" class="input-group-text send_btn">
+                <i class="fas fa-location-arrow"></i>
+              </button>
+            </div>
+          </form>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let idleTimer;
+const IDLE_LIMIT = 28000; 
+
+function scrollToBottom() {
+  var messageBody = document.getElementById("messageFormeight");
+  messageBody.scrollTop = messageBody.scrollHeight;
+}
+
+
+function resetIdleTimer() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(function() {
+        $.ajax({
+            type: "POST",
+            url: "/idle",
+        }).done(function (data) {
+            if (data.reply) {
+                appendBotMessage(data.reply);
+                resetIdleTimer(); 
+            }
+        });
+    }, IDLE_LIMIT);
+}
+
+
+function appendBotMessage(reply) {
+    const date = new Date();
+    const str_time = date.getHours() + ":" + (date.getMinutes()<10?'0':'') + date.getMinutes();
+    var botHtml = `
+      <div class="d-flex justify-content-start mb-4">
+        <div class="img_cont_msg">
+          <img src="https://i.pinimg.com/736x/2a/ce/b9/2aceb93edc1dd3423f1cdcfdf83850c7.jpg" class="rounded-circle user_img_msg">
+        </div>
+        <div class="msg_cotainer">${reply}
+          <span class="msg_time">${str_time}</span>
+        </div>
+      </div>`;
+    $("#messageFormeight").append(botHtml);
+    scrollToBottom();
+}
+
+$(document).ready(function () {
+  resetIdleTimer(); 
+
+  $("#messageArea").on("submit", function (event) {
+    event.preventDefault();
+    resetIdleTimer(); 
+
+    const date = new Date();
+    const str_time = date.getHours() + ":" + (date.getMinutes()<10?'0':'') + date.getMinutes();
+    var rawText = $("#text").val();
+
+    var userHtml = `
+    <div class="d-flex justify-content-end mb-4">
+      <div class="msg_cotainer_send">${rawText}
+        <span class="msg_time_send">${str_time}</span>
+      </div>
+    </div>`;
+
+    $("#text").val("");
+    $("#messageFormeight").append(userHtml);
+    scrollToBottom();
+
+    $.ajax({
+      type: "POST",
+      url: "/chat",
+      contentType: "application/json",
+      data: JSON.stringify({ message: rawText }),
+    }).done(function (data) {
+      if(data.integrity !== undefined) {
+          $("#hydraStatus").text("STATUS: ACTIVE | INTEGRITY: " + data.integrity + "%");
+      }
+      appendBotMessage(data.reply);
+    });
+  });
+});
+</script>
+
+</body>
+</html>
